@@ -4,14 +4,27 @@ require_once __DIR__ . '/config.php';
 $token = $_GET['token'] ?? '';
 $erro = "";
 
-// Validar Token
-$stmt = $conn->prepare("SELECT criado_por FROM convites WHERE token = ? AND usado = 0 AND expira_em > NOW()");
-$stmt->bind_param("s", $token);
-$stmt->execute();
-$convite = $stmt->get_result()->fetch_assoc();
+// Primeiro usuário: não existe ninguém para gerar convite, então o
+// registro é liberado sem token e a conta já nasce ativa. Sem isso,
+// uma instalação nova nunca consegue criar a primeira conta.
+$total_users = $conn->query("SELECT COUNT(*) AS total FROM users");
+$primeiro_usuario = $total_users && (int)$total_users->fetch_assoc()['total'] === 0;
 
-if (!$convite) {
-    die("<h1>Link inválido ou expirado</h1>");
+if ($primeiro_usuario) {
+    $convite = ['criado_por' => null];
+} else {
+    // Validar Token
+    $stmt = $conn->prepare("SELECT criado_por FROM convites WHERE token = ? AND usado = 0 AND expira_em > NOW()");
+    if ($stmt === false) {
+        die("<h1>Tabela de convites não encontrada. Importe o Database.sql atualizado.</h1>");
+    }
+    $stmt->bind_param("s", $token);
+    $stmt->execute();
+    $convite = $stmt->get_result()->fetch_assoc();
+
+    if (!$convite) {
+        die("<h1>Link inválido ou expirado</h1>");
+    }
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['finalizar_registro'])) {
@@ -90,8 +103,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['finalizar_registro'])
             try {
 
                 // 👤 Criar usuário
-                $ins = $conn->prepare("INSERT INTO users (nome, username, password, indicado_por, status) VALUES (?, ?, ?, ?, 'pendente')");
-                $ins->bind_param("sssi", $nome, $username, $password_hash, $padrinho_id);
+                if ($primeiro_usuario) {
+                    $ins = $conn->prepare("INSERT INTO users (nome, username, password, indicado_por, status) VALUES (?, ?, ?, NULL, 'ativo')");
+                    if ($ins === false) {
+                        throw new Exception("Falha ao preparar cadastro.");
+                    }
+                    $ins->bind_param("sss", $nome, $username, $password_hash);
+                } else {
+                    $ins = $conn->prepare("INSERT INTO users (nome, username, password, indicado_por, status) VALUES (?, ?, ?, ?, 'pendente')");
+                    if ($ins === false) {
+                        throw new Exception("Falha ao preparar cadastro.");
+                    }
+                    $ins->bind_param("sssi", $nome, $username, $password_hash, $padrinho_id);
+                }
                 $ins->execute();
 
                 $new_user_id = $conn->insert_id;
@@ -104,17 +128,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['finalizar_registro'])
                     if (move_uploaded_file($file['tmp'], $destino)) {
 
                         $img_ins = $conn->prepare("INSERT INTO triagem_fotos (user_id, caminho) VALUES (?, ?)");
+                        if ($img_ins === false) {
+                            throw new Exception("Tabela triagem_fotos não encontrada. Importe o Database.sql atualizado.");
+                        }
                         $img_ins->bind_param("is", $new_user_id, $file['nome']);
                         $img_ins->execute();
                     }
                 }
 
                 // 🔥 Marcar convite como usado
-                $up = $conn->prepare("UPDATE convites SET usado = 1 WHERE token = ?");
-                $up->bind_param("s", $token);
-                $up->execute();
+                if (!$primeiro_usuario) {
+                    $up = $conn->prepare("UPDATE convites SET usado = 1 WHERE token = ?");
+                    if ($up === false) {
+                        throw new Exception("Falha ao marcar convite.");
+                    }
+                    $up->bind_param("s", $token);
+                    $up->execute();
+                }
 
                 $conn->commit();
+
+                if ($primeiro_usuario) {
+                    die("<h1>Conta criada! Agora faça login.</h1>");
+                }
 
                 die("<h1>Solicitação enviada! Aguarde aprovação.</h1>");
 

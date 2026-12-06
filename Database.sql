@@ -165,6 +165,45 @@ CREATE TABLE `users` (
   `theme` varchar(50) DEFAULT 'aurora'
 ) ENGINE=InnoDB DEFAULT CHARSET=latin1;
 
+-- --------------------------------------------------------
+
+--
+-- Estrutura para tabela `convites`
+--
+-- Esta tabela tinha sido removida do dump original, mas registro.php
+-- e perfil.php dependem dela. Sem ela, o prepare() em registro.php
+-- retorna false e dá fatal error em bind_param().
+--
+
+CREATE TABLE `convites` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `token` varchar(255) NOT NULL,
+  `criado_por` int(11) NOT NULL,
+  `usado` tinyint(1) DEFAULT 0,
+  `expira_em` datetime NOT NULL,
+  `criado_em` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `token` (`token`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+
+-- --------------------------------------------------------
+
+--
+-- Estrutura para tabela `triagem_fotos`
+--
+-- registro.php e ver_fotos.php usam triagem_fotos (user_id, caminho).
+-- O dump original só tinha fotos_verificacao (user_id, arquivo),
+-- que nenhum arquivo PHP usa.
+--
+
+CREATE TABLE `triagem_fotos` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `caminho` varchar(255) NOT NULL,
+  `criado_em` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+
 --
 -- Despejando dados para a tabela `users`
 --
@@ -206,13 +245,6 @@ ALTER TABLE `compartilhamentos`
 --
 ALTER TABLE `compartilhamentos_folders`
   ADD PRIMARY KEY (`id`);
-
---
--- Índices de tabela `convites`
---
-ALTER TABLE `convites`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `token` (`token`);
 
 --
 -- Índices de tabela `files`
@@ -272,12 +304,6 @@ ALTER TABLE `compartilhamentos`
 --
 ALTER TABLE `compartilhamentos_folders`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de tabela `convites`
---
-ALTER TABLE `convites`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT de tabela `files`
