@@ -5,6 +5,35 @@ if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
+// Carrega .env do diretório do projeto, se existir, sem sobrescrever
+// variáveis já definidas no ambiente. Funciona em qualquer servidor
+// (Apache, Nginx, Docker, PHP embutido, Termux, etc.): basta colocar
+// um arquivo .env na mesma pasta deste arquivo, ou definir as
+// variáveis diretamente no ambiente do servidor.
+function mydrive_load_env(): void {
+    static $loaded = false;
+    if ($loaded) return;
+    $loaded = true;
+    $file = __DIR__ . '/.env';
+    if (!is_readable($file)) return;
+    foreach (file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+        $line = trim($line);
+        if ($line === '' || str_starts_with($line, '#')) continue;
+        if (!str_contains($line, '=')) continue;
+        [$k, $v] = explode('=', $line, 2);
+        $k = trim($k);
+        $v = trim($v);
+        if (strlen($v) >= 2 && (($v[0] === '"' && $v[-1] === '"') || ($v[0] === "'" && $v[-1] === "'"))) {
+            $v = substr($v, 1, -1);
+        }
+        if ($k === '' || getenv($k) !== false) continue;
+        putenv($k . '=' . $v);
+        $_ENV[$k] = $v;
+        $_SERVER[$k] = $v;
+    }
+}
+mydrive_load_env();
+
 // Chave primária (cifra arquivos novos e gera tokens). Falha fechada se ausente.
 function mydrive_skey(): string {
     $k = getenv('SKEY');
@@ -91,6 +120,33 @@ function mydrive_db_config(): array {
     }
     $cfg['port'] = (int)$cfg['port'];
     return $cfg;
+}
+
+// Cria a ligação MySQL. SSL só é usado se houver um certificado:
+// variável DB_SSL_CA, ou um arquivo ca.pem na pasta do projeto.
+// Sem certificado, liga sem SSL — funciona em servidor local,
+// Docker e outros ambientes sem SSL. Nunca expõe o erro ao usuário.
+function mydrive_db_connect() {
+    $cfg = mydrive_db_config();
+    $ca = getenv('DB_SSL_CA');
+    if (!is_string($ca) || trim($ca) === '') {
+        foreach ([__DIR__ . '/ca.pem', __DIR__ . '/../ca.pem', __DIR__ . '/../db/ca.pem'] as $cand) {
+            if (is_readable($cand)) { $ca = $cand; break; }
+        }
+    }
+    if (is_string($ca) && trim($ca) !== '' && is_readable(trim($ca))) {
+        $conn = mysqli_init();
+        mysqli_ssl_set($conn, null, null, trim($ca), null, null);
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $ok = @$conn->real_connect($cfg['host'], $cfg['user'], $cfg['pass'], $cfg['name'], $cfg['port']);
+        if (!$ok) return null;
+    } else {
+        mysqli_report(MYSQLI_REPORT_OFF);
+        $conn = @new mysqli($cfg['host'], $cfg['user'], $cfg['pass'], $cfg['name'], $cfg['port']);
+        if ($conn->connect_error) return null;
+    }
+    $conn->set_charset('utf8mb4');
+    return $conn;
 }
 
 // --- CSRF (token de sessão) ---

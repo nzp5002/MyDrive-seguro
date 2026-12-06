@@ -1,6 +1,6 @@
 <?php
 // api_folders.php
-require_once '../db/config.php';
+require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/security.php';
 
 // 1. Evita erro de sessão duplicada (já iniciada no config.php)

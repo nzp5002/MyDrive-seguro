@@ -1,5 +1,5 @@
 <?php
-require_once '/../db/config.php';
+require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/security.php';
 
 // 1. Pegar o ID da pasta pela URL

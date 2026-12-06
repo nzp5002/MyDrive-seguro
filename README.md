@@ -53,25 +53,42 @@ Antes de instalar, verifique se o seu ambiente possui:
 - Um servidor web compatível com PHP, como Apache ou Nginx.
 - Git, para clonar o repositório.
 
-## 🚀 Instalação
+## 🚀 Instalação (qualquer ambiente)
+
+Funciona em qualquer ambiente PHP com MySQL/MariaDB: servidor Linux, Apache, Nginx, Docker ou PHP embutido. Não é preciso nenhuma pasta fora do projeto — o `config.php` já está dentro do repositório.
 
 1. Clone o repositório:
 
    ```bash
-   git clone https://github.com/nzp5002/MyDrive.git
+   git clone https://github.com/nzp5002/MyDrive-seguro.git
+   cd MyDrive-seguro
    ```
 
-2. Entre na pasta do projeto:
+2. Crie o banco e importe o esquema:
 
    ```bash
-   cd MyDrive
+   mysql -u seu_usuario -p seu_banco < Database.sql
    ```
 
-3. Configure o banco de dados MySQL/MariaDB e ajuste o arquivo de configuração de conexão utilizado pelo projeto.
-4. Configure o servidor web para apontar para a pasta correta do projeto.
-5. Abra o endereço configurado no navegador e siga o fluxo de acesso do sistema.
+3. Configure as variáveis de ambiente. Copie o exemplo e preencha com os seus valores — **nunca** commite o arquivo `.env`:
 
-> **Importante:** os nomes do banco de dados, as credenciais e os passos finais dependem dos arquivos de configuração desta versão. Confira-os antes de iniciar o serviço.
+   ```bash
+   cp .env.example .env
+   ```
+
+   Preencha `DB_HOST`, `DB_USER`, `DB_PASS`, `DB_NAME`, `DB_PORT` e `SKEY`. Se os arquivos `.enc` atuais foram cifrados com uma chave antiga, coloque essa chave em `SKEY_LEGACY` (só para leitura). Se o banco exigir SSL, defina `DB_SSL_CA` com o caminho do `ca.pem`.
+
+4. Rode o servidor. Exemplos:
+
+   ```bash
+   # Teste local, com o PHP embutido:
+   php -S localhost:8000
+   # ou aponte o Apache/Nginx para a pasta do projeto.
+   ```
+
+5. Abra o endereço no navegador e crie a primeira conta em `registro.php`.
+
+> **Importante:** se aparecer "Banco de dados indisponível", é porque alguma variável de ambiente está faltando — confira o `.env`. Não crie nenhuma pasta `../db/config.php`: ela não é mais usada.
 
 
 ## 🔐 Configuração segura (esta versão)

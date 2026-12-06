@@ -1,5 +1,5 @@
 <?php
-require_once '../db/config.php';
+require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/security.php';
 
 // Iniciar sessão apenas se necessário para checar login do dono

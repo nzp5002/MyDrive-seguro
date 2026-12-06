@@ -1,5 +1,5 @@
 <?php
-require_once 'config.php';
+require_once __DIR__ . '/config.php';
 checkLogin();
 
 // 1. Validar se o ID do utilizador foi passado

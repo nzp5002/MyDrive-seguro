@@ -79,19 +79,8 @@ if (str_starts_with($file, "triagem/")) {
 // =====================================================
 
 require_once __DIR__ . '/security.php';
-$db = mydrive_db_config();
-$conn = mysqli_init();
-mysqli_ssl_set($conn, NULL, NULL, "ca.pem", NULL, NULL);
-
-mysqli_real_connect(
-    $conn,
-    $db['host'],
-    $db['user'],
-    $db['pass'],
-    $db['name'],
-    $db['port']
-);
-if ($conn->connect_error) {
+$conn = mydrive_db_connect();
+if ($conn === null) {
     http_response_code(500);
     exit("erro de ligação");
 }

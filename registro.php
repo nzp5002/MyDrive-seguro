@@ -1,5 +1,5 @@
 <?php
-require_once '../db/config.php';
+require_once __DIR__ . '/config.php';
 
 $token = $_GET['token'] ?? '';
 $erro = "";
