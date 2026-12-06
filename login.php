@@ -115,7 +115,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     class="w-full p-4 pl-12 bg-slate-50 border-none rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all">
             </div>
 
-           <a href="termos.txt">Termos de Uso</a>
+           <a href="termos.html">Termos de Uso</a>
             <button type="submit" class="w-full bg-blue-600 text-white py-4 rounded-2xl font-bold shadow-lg hover:bg-blue-700 active:scale-[0.98] transition-all">
                 Entrar no Sistema
             </button>
