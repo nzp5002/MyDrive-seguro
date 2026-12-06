@@ -1,0 +1,29 @@
+RewriteEngine On
+
+# --- Cabeçalhos de segurança básicos ---
+<IfModule mod_headers.c>
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-Content-Type-Options "nosniff"
+    Header set Referrer-Policy "no-referrer-when-downgrade"
+</IfModule>
+
+# --- Bloquear arquivos sensíveis / de debug / dados ---
+<FilesMatch "\.(sql|txt|log|env|ini)$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "^(debug|debug_upload)">
+    Require all denied
+</FilesMatch>
+
+# --- Negar execução de PHP e acesso direto em pastas de armazenamento ---
+RewriteRule ^(uploads|perfil|triagem|chunks)/.*\.php$ - [F,L]
+RewriteRule ^chunks/ - [F,L]
+RewriteRule ^debug - [F,L]
+
+# --- Rotas originais (preservadas) ---
+RewriteCond %{REQUEST_URI} ^/uploads/
+RewriteRule ^uploads/(.*)$ /check.php?file=$1 [L,QSA]
+RewriteCond %{REQUEST_FILENAME} !-f
+
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^([^.]+)$ $1.php [NC,L]
